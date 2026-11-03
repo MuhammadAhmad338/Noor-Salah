@@ -1,0 +1,42 @@
+name: noorsalah
+description: Prayer times, Qibla, and daily duas — a calm companion for salah.
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  adhan_dart: ^2.0.1
+  geolocator: ^14.0.2
+  geocoding: ^4.0.0
+  flutter_qiblah: ^3.2.0
+  flutter_local_notifications: ^19.5.0
+  timezone: ^0.10.1
+  flutter_timezone: ^4.1.1
+  # google_mobile_ads: ^5.1.0
+  shared_preferences: ^2.5.3
+  intl: ^0.20.2
+  hijri: ^3.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/fonts/
+  fonts:
+    - family: GoogleSansFlex
+      fonts:
+        - asset: assets/fonts/GoogleSansFlex.ttf
+    - family: Amiri
+      fonts:
+        - asset: assets/fonts/Amiri-Regular.ttf
+        - asset: assets/fonts/Amiri-Bold.ttf
+          weight: 700
