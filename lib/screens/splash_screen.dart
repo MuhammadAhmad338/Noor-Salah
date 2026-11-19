@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
-
 import '../core/theme.dart';
 import '../data/settings_store.dart';
+import 'package:material_ui/material_ui.dart';
+
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
