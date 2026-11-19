@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -19,10 +20,25 @@ Future<void> main() async {
     ),
   );
 
-  await NotificationService.instance.init();
-  await AdsService.instance.init();
-
   final controller = AppController();
-  await controller.load();
   runApp(NoorSalahApp(controller: controller));
+
+  // Start services after the first frame so the splash can always appear.
+  unawaited(_startBackground(controller));
+}
+
+Future<void> _startBackground(AppController controller) async {
+  try {
+    await AdsService.instance.init().timeout(const Duration(seconds: 4));
+  } catch (_) {}
+  try {
+    await NotificationService.instance.init().timeout(
+      const Duration(seconds: 6),
+    );
+  } catch (_) {}
+  try {
+    await controller.load();
+  } catch (_) {
+    await controller.loadWithoutLocation();
+  }
 }

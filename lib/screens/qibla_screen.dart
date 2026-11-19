@@ -1,9 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_compass_v2/flutter_compass_v2.dart';
 import 'package:flutter_qiblah/flutter_qiblah.dart';
 
 import '../app.dart';
+import '../core/app_palette.dart';
 import '../core/theme.dart';
 import '../widgets/qibla_compass.dart';
+import '../widgets/ui.dart';
 
 class QiblaScreen extends StatefulWidget {
   const QiblaScreen({super.key});
@@ -18,7 +23,10 @@ class _QiblaScreenState extends State<QiblaScreen> {
   @override
   void initState() {
     super.initState();
-    _support = FlutterQiblah.androidDeviceSensorSupport();
+    _support = FlutterQiblah.androidDeviceSensorSupport().timeout(
+      const Duration(seconds: 3),
+      onTimeout: () => true,
+    );
   }
 
   @override
@@ -34,11 +42,31 @@ class _QiblaScreenState extends State<QiblaScreen> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
             children: [
-              Text('Qibla', style: Theme.of(context).textTheme.headlineMedium),
-              const SizedBox(height: 4),
-              Text(
-                'From ${app.location.label}, Kaaba is ${bearing.toStringAsFixed(0)}° from north.',
-                style: Theme.of(context).textTheme.bodyMedium,
+              ScreenHeader(
+                title: 'Qibla',
+                arabic: 'القبلة',
+                subtitle: 'From ${app.location.label}, the Kaaba is ${bearing.toStringAsFixed(0)}° from north.',
+              ),
+              const SizedBox(height: 18),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(
+                  color: context.palette.card,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: context.palette.line),
+                ),
+                child: Row(
+                  children: [
+                    const IconBadge(icon: Icons.stay_current_portrait_rounded, size: 36),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'Hold your phone upward, screen facing you, for the exact direction.',
+                        style: AppTheme.style(size: 14, height: 1.35, color: context.palette.ink),
+                      ),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 24),
               if (snapshot.connectionState == ConnectionState.waiting)
@@ -58,56 +86,124 @@ class _QiblaScreenState extends State<QiblaScreen> {
   }
 }
 
-class _LiveQibla extends StatelessWidget {
+class _LiveQibla extends StatefulWidget {
   const _LiveQibla({required this.fallbackBearing});
 
   final double fallbackBearing;
 
   @override
-  Widget build(BuildContext context) {
-    return StreamBuilder<QiblahDirection>(
-      stream: FlutterQiblah.qiblahStream,
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return _StaticQibla(bearing: fallbackBearing);
-        }
-        if (!snapshot.hasData) {
-          return const Padding(
-            padding: EdgeInsets.only(top: 80),
-            child: Center(child: CircularProgressIndicator()),
-          );
-        }
+  State<_LiveQibla> createState() => _LiveQiblaState();
+}
 
-        final data = snapshot.data!;
-        final compass = QiblaCompass(
-          heading: data.direction,
-          qibla: data.qiblah,
-        );
+class _LiveQiblaState extends State<_LiveQibla> {
+  StreamSubscription<CompassEvent>? _subscription;
+  Timer? _timeout;
+  double? _heading;
+  var _failed = false;
 
-        return Column(
-          children: [
-            compass,
-            const SizedBox(height: 24),
-            Text(
-              compass.facingQibla
-                  ? 'You are facing the Qibla'
-                  : 'Turn until the gold marker points up',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: AppTheme.font,
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: compass.facingQibla ? AppColors.emerald : AppColors.ink,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Heading ${data.direction.toStringAsFixed(0)}°  ·  Qibla ${data.qiblah.toStringAsFixed(0)}°',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
-        );
+  @override
+  void initState() {
+    super.initState();
+    final events = FlutterCompass.events;
+    if (events == null) {
+      _failed = true;
+      return;
+    }
+
+    _timeout = Timer(const Duration(seconds: 4), () {
+      if (!mounted || _heading != null) return;
+      _subscription?.cancel();
+      setState(() => _failed = true);
+    });
+
+    _subscription = events.listen(
+      (event) {
+        final heading = event.heading;
+        if (heading == null || !mounted) return;
+        _timeout?.cancel();
+        setState(() => _heading = heading);
       },
+      onError: (_) {
+        if (!mounted) return;
+        _timeout?.cancel();
+        _subscription?.cancel();
+        setState(() => _failed = true);
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _timeout?.cancel();
+    _subscription?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final heading = _heading;
+    if (_failed || heading == null) {
+      if (_failed) return _StaticQibla(bearing: widget.fallbackBearing);
+      return const Padding(
+        padding: EdgeInsets.only(top: 80),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    final compass = QiblaCompass(
+      heading: heading,
+      qibla: widget.fallbackBearing,
+    );
+
+    return Column(
+      children: [
+        compass,
+        const SizedBox(height: 24),
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 250),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          decoration: BoxDecoration(
+            color: compass.facingQibla
+                ? AppColors.gold.withValues(alpha: 0.18)
+                : context.palette.card,
+            borderRadius: BorderRadius.circular(99),
+            border: Border.all(
+              color: compass.facingQibla ? AppColors.gold : context.palette.line,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                compass.facingQibla
+                    ? Icons.check_circle_rounded
+                    : Icons.screen_rotation_alt_rounded,
+                size: 18,
+                color: compass.facingQibla ? AppColors.gold : context.palette.muted,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                compass.facingQibla
+                    ? 'You are facing the Qibla'
+                    : 'Turn until the gold marker points up',
+                style: AppTheme.style(
+                  size: 14,
+                  weight: FontWeight.w700,
+                  color: context.palette.ink,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(child: _Stat(label: 'Your heading', value: '${heading.toStringAsFixed(0)}°')),
+            const SizedBox(width: 12),
+            Expanded(child: _Stat(label: 'Qibla bearing', value: '${widget.fallbackBearing.toStringAsFixed(0)}°')),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -132,21 +228,55 @@ class _StaticQibla extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           decoration: BoxDecoration(
-            color: AppColors.parchment,
+            color: context.palette.card,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: AppColors.gold),
           ),
           child: Text(
             '${bearing.toStringAsFixed(0)}° from North',
-            style: const TextStyle(
-              fontFamily: AppTheme.font,
-              fontWeight: FontWeight.w700,
-              fontSize: 18,
-              color: AppColors.forest,
+            style: AppTheme.style(
+              size: 16,
+              weight: FontWeight.w700,
+              color: context.palette.ink,
             ),
           ),
         ),
       ],
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: palette.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: palette.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: AppTheme.style(
+              size: 20,
+              weight: FontWeight.w700,
+              color: palette.ink,
+            ).copyWith(fontFeatures: tabular),
+          ),
+        ],
+      ),
     );
   }
 }

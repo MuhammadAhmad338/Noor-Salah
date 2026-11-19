@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/app_palette.dart';
 import '../core/theme.dart';
 import '../data/settings_store.dart';
 
@@ -73,7 +74,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.cream,
+      backgroundColor: context.palette.scaffold,
       body: SafeArea(
         child: Column(
           children: [
@@ -95,7 +96,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
                       'Skip',
                       style: TextStyle(
                         fontFamily: AppTheme.font,
-                        color: AppColors.muted,
+                        color: context.palette.muted,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -146,7 +147,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
                     _currentPage == _items.length - 1 ? 'Get Started' : 'Next',
                     style: TextStyle(
                       fontFamily: AppTheme.font,
-                      fontSize: 16,
+                      fontSize: 15,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -167,27 +168,23 @@ class _OverviewScreenState extends State<OverviewScreen> {
         children: [
           // Icon
           Container(
-            width: 160,
-            height: 160,
+            width: 148,
+            height: 148,
             decoration: BoxDecoration(
-              color: item.color.withValues(alpha: 0.15),
+              color: item.color.withValues(alpha: 0.14),
               shape: BoxShape.circle,
             ),
-            child: Icon(
-              item.icon,
-              size: 80,
-              color: item.color,
-            ),
+            child: Icon(item.icon, size: 68, color: item.color),
           ),
-          const SizedBox(height: 48),
+          const SizedBox(height: 36),
           // Title
           Text(
             item.title,
             style: TextStyle(
               fontFamily: AppTheme.font,
-              fontSize: 28,
+              fontSize: 22,
               fontWeight: FontWeight.w700,
-              color: AppColors.ink,
+              color: context.palette.ink,
             ),
             textAlign: TextAlign.center,
           ),
@@ -197,9 +194,9 @@ class _OverviewScreenState extends State<OverviewScreen> {
             item.description,
             style: TextStyle(
               fontFamily: AppTheme.font,
-              fontSize: 16,
+              fontSize: 14,
               fontWeight: FontWeight.w400,
-              color: AppColors.muted,
+              color: context.palette.muted,
               height: 1.5,
             ),
             textAlign: TextAlign.center,
@@ -216,7 +213,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
       height: 8,
       width: isActive ? 24 : 8,
       decoration: BoxDecoration(
-        color: isActive ? AppColors.forest : AppColors.line,
+        color: isActive ? AppColors.gold : context.palette.line,
         borderRadius: BorderRadius.circular(4),
       ),
     );

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 
 import '../data/duas.dart';
 import '../data/location_service.dart';
@@ -62,8 +63,28 @@ class AppController extends ChangeNotifier {
   Future<void> load() async {
     loading = true;
     notifyListeners();
-    settings = await _store.load();
+    try {
+      settings = await _store.load();
+    } catch (_) {
+      settings = AppSettings.defaults;
+    }
+    _startTicker();
+    _recalculate();
+    loading = false;
+    notifyListeners();
     await refreshLocation(requestPermission: settings.useGps);
+  }
+
+  Future<void> loadWithoutLocation() async {
+    settings = AppSettings.defaults;
+    location = LocationService.fallback;
+    _startTicker();
+    _recalculate();
+    loading = false;
+    notifyListeners();
+  }
+
+  void _startTicker() {
     _ticker?.cancel();
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       now = DateTime.now();
@@ -74,8 +95,6 @@ class AppController extends ChangeNotifier {
       }
       notifyListeners();
     });
-    loading = false;
-    notifyListeners();
   }
 
   Future<void> refreshLocation({bool requestPermission = true}) async {
@@ -139,11 +158,17 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> setPremium(bool value) async {
-    settings = settings.copyWith(isPremium: value);
+  Future<void> setThemePreference(ThemePreference preference) async {
+    settings = settings.copyWith(themePreference: preference);
     await _store.save(settings);
     notifyListeners();
   }
+
+  ThemeMode get themeMode => switch (settings.themePreference) {
+    ThemePreference.light => ThemeMode.light,
+    ThemePreference.dark => ThemeMode.dark,
+    ThemePreference.system => ThemeMode.system,
+  };
 
   Future<void> _persistAndRecalculate() async {
     await _store.save(settings);

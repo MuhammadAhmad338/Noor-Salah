@@ -40,5 +40,5 @@ Ensure:
 - Gold mosque symbol (#C6A035)
 
 ## Current Status
-- Default Flutter icon is being used
-- Custom icon assets need to be added
+- `icon.png` is the source asset (forest green + gold mosque)
+- Run `dart run flutter_launcher_icons` after changing `icon.png`

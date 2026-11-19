@@ -6,13 +6,13 @@ class SettingsStore {
   static const _methodKey = 'method';
   static const _madhabKey = 'madhab';
   static const _notificationsKey = 'notifications';
-  static const _premiumKey = 'premium';
   static const _gpsKey = 'use_gps';
   static const _latKey = 'lat';
   static const _lngKey = 'lng';
   static const _labelKey = 'label';
   static const _cityKey = 'city_id';
   static const _onboardingCompletedKey = 'onboarding_completed';
+  static const _themeKey = 'theme_preference';
 
   Future<AppSettings> load() async {
     final prefs = await SharedPreferences.getInstance();
@@ -43,8 +43,11 @@ class SettingsStore {
         orElse: () => MadhabChoice.shafi,
       ),
       notificationsEnabled: prefs.getBool(_notificationsKey) ?? true,
-      isPremium: prefs.getBool(_premiumKey) ?? false,
       useGps: prefs.getBool(_gpsKey) ?? true,
+      themePreference: ThemePreference.values.firstWhere(
+        (value) => value.name == prefs.getString(_themeKey),
+        orElse: () => ThemePreference.system,
+      ),
       savedLocation: saved,
     );
   }
@@ -54,8 +57,8 @@ class SettingsStore {
     await prefs.setString(_methodKey, settings.method.name);
     await prefs.setString(_madhabKey, settings.madhab.name);
     await prefs.setBool(_notificationsKey, settings.notificationsEnabled);
-    await prefs.setBool(_premiumKey, settings.isPremium);
     await prefs.setBool(_gpsKey, settings.useGps);
+    await prefs.setString(_themeKey, settings.themePreference.name);
 
     final location = settings.savedLocation;
     if (location == null) {

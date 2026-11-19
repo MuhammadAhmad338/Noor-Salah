@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../core/theme.dart';
+import '../data/settings_store.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -33,13 +33,21 @@ class _SplashScreenState extends State<SplashScreen>
     );
 
     _controller.forward();
+    _openNext();
+  }
 
-    // Navigate to overview after splash
-    Future.delayed(const Duration(seconds: 3), () {
-      if (mounted) {
-        Navigator.of(context).pushReplacementNamed('/overview');
-      }
-    });
+  Future<void> _openNext() async {
+    await Future<void>.delayed(const Duration(milliseconds: 1800));
+    if (!mounted) return;
+
+    var completed = false;
+    try {
+      completed = await SettingsStore().isOnboardingCompleted();
+    } catch (_) {}
+
+    if (!mounted) return;
+    final route = completed ? '/main' : '/overview';
+    Navigator.of(context).pushReplacementNamed(route);
   }
 
   @override
@@ -94,7 +102,7 @@ class _SplashScreenState extends State<SplashScreen>
                 'Noor Salah',
                 style: TextStyle(
                   fontFamily: AppTheme.font,
-                  fontSize: 36,
+                  fontSize: 28,
                   fontWeight: FontWeight.w700,
                   color: Colors.white,
                   letterSpacing: -0.5,
@@ -105,7 +113,7 @@ class _SplashScreenState extends State<SplashScreen>
                 'Your calm companion for prayer',
                 style: TextStyle(
                   fontFamily: AppTheme.font,
-                  fontSize: 16,
+                  fontSize: 14,
                   fontWeight: FontWeight.w400,
                   color: AppColors.goldSoft,
                 ),

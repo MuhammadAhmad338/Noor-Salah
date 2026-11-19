@@ -138,37 +138,46 @@ class Dua {
   final String source;
 }
 
+enum ThemePreference {
+  system('Match system'),
+  light('Light'),
+  dark('Dark');
+
+  const ThemePreference(this.label);
+  final String label;
+}
+
 class AppSettings {
   const AppSettings({
     required this.method,
     required this.madhab,
     required this.notificationsEnabled,
-    required this.isPremium,
     required this.useGps,
+    required this.themePreference,
     this.savedLocation,
   });
 
   final CalcMethod method;
   final MadhabChoice madhab;
   final bool notificationsEnabled;
-  final bool isPremium;
   final bool useGps;
+  final ThemePreference themePreference;
   final AppLocation? savedLocation;
 
   static const defaults = AppSettings(
     method: CalcMethod.mwl,
     madhab: MadhabChoice.shafi,
     notificationsEnabled: true,
-    isPremium: false,
     useGps: true,
+    themePreference: ThemePreference.system,
   );
 
   AppSettings copyWith({
     CalcMethod? method,
     MadhabChoice? madhab,
     bool? notificationsEnabled,
-    bool? isPremium,
     bool? useGps,
+    ThemePreference? themePreference,
     AppLocation? savedLocation,
     bool clearLocation = false,
   }) {
@@ -176,8 +185,8 @@ class AppSettings {
       method: method ?? this.method,
       madhab: madhab ?? this.madhab,
       notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
-      isPremium: isPremium ?? this.isPremium,
       useGps: useGps ?? this.useGps,
+      themePreference: themePreference ?? this.themePreference,
       savedLocation: clearLocation ? null : savedLocation ?? this.savedLocation,
     );
   }

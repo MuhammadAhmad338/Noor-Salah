@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 // Temporarily disabled for iOS compatibility
 // import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../data/ads_service.dart';
-import '../app.dart';
 
 class AdBannerSlot extends StatefulWidget {
   const AdBannerSlot({super.key});
@@ -54,8 +53,7 @@ class _AdBannerSlotState extends State<AdBannerSlot> {
 
   @override
   Widget build(BuildContext context) {
-    final premium = AppScope.of(context).settings.isPremium;
-    if (premium || !_loaded) {
+    if (!_loaded) {
       return const SizedBox.shrink();
     }
 
@@ -63,7 +61,7 @@ class _AdBannerSlotState extends State<AdBannerSlot> {
     return const SizedBox.shrink();
     /*
     return ColoredBox(
-      color: AppColors.parchment,
+      color: context.palette.navBar,
       child: SafeArea(
         top: false,
         child: SizedBox(

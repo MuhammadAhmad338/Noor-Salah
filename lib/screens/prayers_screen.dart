@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../app.dart';
+import '../core/app_palette.dart';
 import '../core/formatters.dart';
 import '../core/theme.dart';
 import '../data/models.dart';
+import '../widgets/ui.dart';
 
 class PrayersScreen extends StatelessWidget {
   const PrayersScreen({super.key});
@@ -12,40 +14,137 @@ class PrayersScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final today = app.today;
+    final palette = context.palette;
 
     return SafeArea(
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
         children: [
-          Text(
-            'Prayer times',
-            style: Theme.of(context).textTheme.headlineMedium,
+          ScreenHeader(
+            title: 'Prayer times',
+            arabic: 'مواقيت',
+            subtitle: '${dateFormat.format(app.now)} · ${formatHijri(app.now)}',
           ),
-          const SizedBox(height: 4),
-          Text(
-            '${app.location.label} · ${app.settings.method.label}',
-            style: Theme.of(context).textTheme.bodyMedium,
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              Pill(
+                label: app.location.label,
+                icon: Icons.location_on_rounded,
+                foreground: palette.accent,
+                background: palette.accent.withValues(alpha: 0.10),
+              ),
+              Pill(
+                label: app.settings.method.label,
+                icon: Icons.calculate_rounded,
+                foreground: palette.muted,
+                background: palette.card,
+              ),
+            ],
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 22),
           if (today == null)
-            const Center(child: CircularProgressIndicator())
+            const Padding(
+              padding: EdgeInsets.only(top: 48),
+              child: Center(child: CircularProgressIndicator()),
+            )
           else
-            ...today.slots.map(
-              (slot) => Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: _PrayerTile(
-                  slot: slot,
-                  isNext: app.nextPrayer?.id == slot.id,
-                  passed:
-                      !slot.time.isAfter(app.now) &&
-                      app.nextPrayer?.id != slot.id,
+            for (var i = 0; i < today.slots.length; i++)
+              _TimelineRow(
+                slot: today.slots[i],
+                now: app.now,
+                isNext: app.nextPrayer?.id == today.slots[i].id,
+                passed:
+                    !today.slots[i].time.isAfter(app.now) &&
+                    app.nextPrayer?.id != today.slots[i].id,
+                isFirst: i == 0,
+                isLast: i == today.slots.length - 1,
+              ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TimelineRow extends StatelessWidget {
+  const _TimelineRow({
+    required this.slot,
+    required this.now,
+    required this.isNext,
+    required this.passed,
+    required this.isFirst,
+    required this.isLast,
+  });
+
+  final PrayerSlot slot;
+  final DateTime now;
+  final bool isNext;
+  final bool passed;
+  final bool isFirst;
+  final bool isLast;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final lineColor = palette.line;
+    final dotColor = isNext
+        ? AppColors.gold
+        : passed
+        ? AppColors.sage
+        : palette.muted.withValues(alpha: 0.4);
+
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: 22,
+            child: Column(
+              children: [
+                Expanded(
+                  child: Container(
+                    width: 2,
+                    color: isFirst ? Colors.transparent : lineColor,
+                  ),
                 ),
+                Container(
+                  width: isNext ? 14 : 10,
+                  height: isNext ? 14 : 10,
+                  decoration: BoxDecoration(
+                    color: dotColor,
+                    shape: BoxShape.circle,
+                    boxShadow: isNext
+                        ? [
+                            BoxShadow(
+                              color: AppColors.gold.withValues(alpha: 0.45),
+                              blurRadius: 10,
+                            ),
+                          ]
+                        : null,
+                  ),
+                ),
+                Expanded(
+                  child: Container(
+                    width: 2,
+                    color: isLast ? Colors.transparent : lineColor,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: _PrayerTile(
+                slot: slot,
+                now: now,
+                isNext: isNext,
+                passed: passed,
               ),
             ),
-          const SizedBox(height: 8),
-          Text(
-            'Times are calculated on-device, so they work offline. Adjust the method in Settings if they differ from your local mosque.',
-            style: Theme.of(context).textTheme.bodySmall,
           ),
         ],
       ),
@@ -56,86 +155,122 @@ class PrayersScreen extends StatelessWidget {
 class _PrayerTile extends StatelessWidget {
   const _PrayerTile({
     required this.slot,
+    required this.now,
     required this.isNext,
     required this.passed,
   });
 
   final PrayerSlot slot;
+  final DateTime now;
   final bool isNext;
   final bool passed;
 
-  IconData get _icon => switch (slot.id) {
-    PrayerId.fajr => Icons.nights_stay_rounded,
-    PrayerId.sunrise => Icons.wb_twilight_rounded,
-    PrayerId.dhuhr => Icons.wb_sunny_rounded,
-    PrayerId.asr => Icons.light_mode_rounded,
-    PrayerId.maghrib => Icons.wb_twilight_outlined,
-    PrayerId.isha => Icons.dark_mode_rounded,
-  };
-
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+    final subdued = !slot.isSalah;
+
+    final String status;
+    if (isNext) {
+      status = formatRelative(slot.time.difference(now));
+    } else if (passed) {
+      status = subdued ? 'Sunrise passed' : 'Passed';
+    } else {
+      status = subdued ? 'Not a prayer time' : formatRelative(slot.time.difference(now));
+    }
+
     return AnimatedContainer(
       duration: const Duration(milliseconds: 250),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      padding: EdgeInsets.symmetric(horizontal: 14, vertical: subdued ? 10 : 14),
       decoration: BoxDecoration(
-        color: isNext ? AppColors.forest : AppColors.parchment,
-        borderRadius: BorderRadius.circular(22),
+        gradient: isNext
+            ? const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [AppColors.forest, AppColors.emerald],
+              )
+            : null,
+        color: isNext ? null : (subdued ? Colors.transparent : palette.card),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: isNext ? AppColors.gold : AppColors.line,
-          width: isNext ? 1.4 : 1,
+          color: isNext ? AppColors.gold.withValues(alpha: 0.6) : palette.line,
         ),
+        boxShadow: isNext ? cardShadow(context) : null,
       ),
       child: Row(
         children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              color: isNext
-                  ? AppColors.gold.withValues(alpha: 0.16)
-                  : AppColors.cream,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Icon(
-              _icon,
-              color: isNext ? AppColors.goldSoft : AppColors.emerald,
-            ),
+          IconBadge(
+            icon: slot.id.icon,
+            size: subdued ? 36 : 44,
+            color: isNext
+                ? AppColors.goldSoft
+                : passed
+                ? palette.muted
+                : palette.accent,
+            background: isNext ? Colors.white.withValues(alpha: 0.12) : null,
           ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  slot.id.english,
-                  style: TextStyle(
-                    fontFamily: AppTheme.font,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: isNext ? Colors.white : AppColors.ink,
-                    decoration: passed ? TextDecoration.lineThrough : null,
-                  ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      slot.id.english,
+                      maxLines: 1,
+                      style: AppTheme.style(
+                        size: subdued ? 14 : 16,
+                        weight: FontWeight.w700,
+                        color: isNext
+                            ? Colors.white
+                            : (passed ? palette.muted : palette.ink),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        slot.id.arabic,
+                        maxLines: 1,
+                        overflow: TextOverflow.clip,
+                        style: TextStyle(
+                          fontFamily: AppTheme.arabicFont,
+                          fontSize: 14,
+                          color: isNext ? AppColors.goldSoft : palette.muted,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
+                const SizedBox(height: 2),
                 Text(
-                  slot.id.arabic,
-                  style: TextStyle(
-                    fontFamily: AppTheme.arabicFont,
-                    fontSize: 16,
-                    color: isNext ? AppColors.goldSoft : AppColors.muted,
+                  status,
+                  style: AppTheme.style(
+                    size: 12,
+                    weight: isNext ? FontWeight.w600 : FontWeight.w400,
+                    color: isNext
+                        ? AppColors.goldSoft
+                        : palette.muted,
                   ),
                 ),
               ],
             ),
           ),
+          if (passed && !subdued) ...[
+            const Icon(Icons.check_circle_rounded, size: 16, color: AppColors.sage),
+            const SizedBox(width: 8),
+          ],
           Text(
             timeFormat.format(slot.time),
-            style: TextStyle(
-              fontFamily: AppTheme.font,
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: isNext ? AppColors.goldSoft : AppColors.ink,
-            ),
+            style: AppTheme.style(
+              size: subdued ? 13 : 15,
+              weight: FontWeight.w700,
+              color: isNext
+                  ? Colors.white
+                  : (passed ? palette.muted : palette.ink),
+            ).copyWith(fontFeatures: tabular),
           ),
         ],
       ),

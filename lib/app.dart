@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import 'core/app_palette.dart';
 import 'core/theme.dart';
-import 'data/settings_store.dart';
 import 'screens/overview_screen.dart';
 import 'screens/shell.dart';
 import 'screens/splash_screen.dart';
@@ -31,43 +32,67 @@ class NoorSalahApp extends StatefulWidget {
 }
 
 class _NoorSalahAppState extends State<NoorSalahApp> {
-  String _initialRoute = '/splash';
-  bool _isLoaded = false;
+  final _navigatorKey = GlobalKey<NavigatorState>();
+  late ThemeMode _themeMode;
 
   @override
   void initState() {
     super.initState();
-    _checkOnboarding();
+    _themeMode = widget.controller.themeMode;
+    widget.controller.addListener(_onControllerChanged);
   }
 
-  Future<void> _checkOnboarding() async {
-    final store = SettingsStore();
-    final completed = await store.isOnboardingCompleted();
-    setState(() {
-      _initialRoute = completed ? '/main' : '/splash';
-      _isLoaded = true;
-    });
+  @override
+  void dispose() {
+    widget.controller.removeListener(_onControllerChanged);
+    super.dispose();
+  }
+
+  void _onControllerChanged() {
+    final next = widget.controller.themeMode;
+    if (next != _themeMode && mounted) {
+      setState(() => _themeMode = next);
+    }
+  }
+
+  void _applySystemChrome(Brightness brightness) {
+    final isDark = brightness == Brightness.dark;
+    SystemChrome.setSystemUIOverlayStyle(
+      SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        systemNavigationBarColor:
+            isDark ? AppPalette.dark.navBar : AppColors.parchment,
+        systemNavigationBarIconBrightness:
+            isDark ? Brightness.light : Brightness.dark,
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!_isLoaded) {
-      return const MaterialApp(
-        home: Scaffold(
-          body: Center(child: CircularProgressIndicator()),
-        ),
-      );
-    }
-
     return AppScope(
       controller: widget.controller,
       child: MaterialApp(
+        navigatorKey: _navigatorKey,
         title: 'Noor Salah',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
-        initialRoute: _initialRoute,
+        darkTheme: AppTheme.dark,
+        themeMode: _themeMode,
+        builder: (context, child) {
+          final systemDark =
+              MediaQuery.platformBrightnessOf(context) == Brightness.dark;
+          final isDark = switch (_themeMode) {
+            ThemeMode.dark => true,
+            ThemeMode.light => false,
+            ThemeMode.system => systemDark,
+          };
+          _applySystemChrome(isDark ? Brightness.dark : Brightness.light);
+          return child ?? const SizedBox.shrink();
+        },
+        home: const SplashScreen(),
         routes: {
-          '/splash': (context) => const SplashScreen(),
           '/overview': (context) => const OverviewScreen(),
           '/main': (context) => const AppShell(),
         },

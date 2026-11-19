@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
-import '../app.dart';
-import '../core/theme.dart';
+import '../core/app_palette.dart';
 import '../widgets/ad_banner.dart';
 import 'duas_screen.dart';
 import 'home_screen.dart';
@@ -29,21 +29,36 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    final controller = AppScope.of(context);
-
     return Scaffold(
-      backgroundColor: AppColors.cream,
+      backgroundColor: context.palette.scaffold,
       body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 220),
+        duration: const Duration(milliseconds: 260),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: SlideTransition(
+            position: Tween(
+              begin: const Offset(0, 0.015),
+              end: Offset.zero,
+            ).animate(animation),
+            child: child,
+          ),
+        ),
         child: KeyedSubtree(key: ValueKey(_index), child: _pages[_index]),
       ),
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (!controller.settings.isPremium) const AdBannerSlot(),
+          const AdBannerSlot(),
+          Divider(height: 1, thickness: 1, color: context.palette.line),
           NavigationBar(
             selectedIndex: _index,
-            onDestinationSelected: (value) => setState(() => _index = value),
+            onDestinationSelected: (value) {
+              if (value == _index) return;
+              HapticFeedback.selectionClick();
+              setState(() => _index = value);
+            },
             destinations: const [
               NavigationDestination(
                 icon: Icon(Icons.home_outlined),
@@ -63,7 +78,7 @@ class _AppShellState extends State<AppShell> {
               NavigationDestination(
                 icon: Icon(Icons.menu_book_outlined),
                 selectedIcon: Icon(Icons.menu_book_rounded),
-                label: 'Duas',
+                label: 'Dhikr',
               ),
               NavigationDestination(
                 icon: Icon(Icons.settings_outlined),

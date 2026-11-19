@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../core/app_palette.dart';
 import '../core/theme.dart';
 
 class QiblaCompass extends StatelessWidget {
@@ -24,6 +25,7 @@ class QiblaCompass extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return SizedBox(
       width: size,
       height: size,
@@ -34,7 +36,7 @@ class QiblaCompass extends StatelessWidget {
             angle: -heading * math.pi / 180,
             child: CustomPaint(
               size: Size.square(size),
-              painter: const _DialPainter(),
+              painter: _DialPainter(palette),
             ),
           ),
           Transform.rotate(
@@ -45,7 +47,7 @@ class QiblaCompass extends StatelessWidget {
             width: 18,
             height: 18,
             decoration: BoxDecoration(
-              color: facingQibla ? AppColors.gold : AppColors.parchment,
+              color: facingQibla ? AppColors.gold : palette.card,
               shape: BoxShape.circle,
               border: Border.all(color: AppColors.forest, width: 2),
             ),
@@ -91,13 +93,15 @@ class _KaabaNeedle extends StatelessWidget {
 }
 
 class _DialPainter extends CustomPainter {
-  const _DialPainter();
+  _DialPainter(this.palette);
+
+  final AppPalette palette;
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
     final radius = size.width / 2;
-    final fill = Paint()..color = AppColors.parchment;
+    final fill = Paint()..color = palette.card;
     final ring = Paint()
       ..color = AppColors.gold
       ..style = PaintingStyle.stroke
@@ -113,7 +117,7 @@ class _DialPainter extends CustomPainter {
 
     final tick = Paint()
       ..strokeCap = StrokeCap.round
-      ..color = AppColors.forest;
+      ..color = palette.ink;
 
     for (var i = 0; i < 360; i += 5) {
       final major = i % 30 == 0;
@@ -139,8 +143,8 @@ class _DialPainter extends CustomPainter {
         style: TextStyle(
           fontFamily: AppTheme.font,
           fontWeight: FontWeight.w700,
-          fontSize: label == 'N' ? 22 : 16,
-          color: label == 'N' ? AppColors.gold : AppColors.forest,
+          fontSize: label == 'N' ? 18 : 14,
+          color: label == 'N' ? AppColors.gold : palette.ink,
         ),
       );
       textPainter.layout();
@@ -153,5 +157,7 @@ class _DialPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  @override
+  bool shouldRepaint(covariant _DialPainter oldDelegate) =>
+      oldDelegate.palette != palette;
 }

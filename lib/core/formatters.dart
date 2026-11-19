@@ -23,3 +23,21 @@ double progressBetween(DateTime start, DateTime end, DateTime now) {
   final elapsed = now.difference(start).inSeconds;
   return (elapsed / total).clamp(0, 1);
 }
+
+/// Short relative label such as "in 2h 05m" or "in 12m".
+String formatRelative(Duration duration) {
+  final safe = duration.isNegative ? Duration.zero : duration;
+  final h = safe.inHours;
+  final m = safe.inMinutes % 60;
+  if (h == 0) return m == 0 ? 'now' : 'in ${m}m';
+  return 'in ${h}h ${m.toString().padLeft(2, '0')}m';
+}
+
+/// Time-of-day greeting shown on the home hero.
+String greetingFor(DateTime now) {
+  final h = now.hour;
+  if (h < 5) return 'Peaceful night';
+  if (h < 12) return 'Good morning';
+  if (h < 17) return 'Good afternoon';
+  return 'Good evening';
+}

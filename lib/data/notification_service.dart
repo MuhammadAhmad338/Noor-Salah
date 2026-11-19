@@ -17,30 +17,34 @@ class NotificationService {
     if (kIsWeb) return;
     try {
       tzdata.initializeTimeZones();
-      final current = await FlutterTimezone.getLocalTimezone();
-      tz.setLocalLocation(tz.getLocation(current));
-    } catch (_) {
-      tzdata.initializeTimeZones();
+      try {
+        final current = await FlutterTimezone.getLocalTimezone();
+        tz.setLocalLocation(tz.getLocation(current));
+      } catch (_) {
+        tz.setLocalLocation(tz.UTC);
+      }
+
+      const android = AndroidInitializationSettings('@drawable/ic_notification');
+      const ios = DarwinInitializationSettings(
+        requestAlertPermission: false,
+        requestBadgePermission: false,
+        requestSoundPermission: false,
+      );
+
+      await _plugin.initialize(
+        const InitializationSettings(android: android, iOS: ios),
+      );
+
+      final androidPlugin = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      await androidPlugin?.requestNotificationsPermission();
+      _ready = true;
+    } catch (error) {
+      debugPrint('Notification init skipped: $error');
+      _ready = false;
     }
-
-    const android = AndroidInitializationSettings('@drawable/ic_notification');
-    const ios = DarwinInitializationSettings(
-      requestAlertPermission: true,
-      requestBadgePermission: true,
-      requestSoundPermission: true,
-    );
-
-    await _plugin.initialize(
-      const InitializationSettings(android: android, iOS: ios),
-    );
-
-    final androidPlugin = _plugin
-        .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin
-        >();
-    await androidPlugin?.requestNotificationsPermission();
-    await androidPlugin?.requestExactAlarmsPermission();
-    _ready = true;
   }
 
   Future<void> syncSchedule({

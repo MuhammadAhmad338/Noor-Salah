@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.noorsalah"
+    namespace = "com.noorsalah.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -16,7 +16,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.noorsalah"
+        applicationId = "com.noorsalah.app"
         minSdk = 24
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
